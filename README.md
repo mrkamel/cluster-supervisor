@@ -73,6 +73,9 @@ returns `{ shutdown }`, which triggers the same graceful shutdown as `SIGTERM`.
 3. Workers that become ready during shutdown are told to shut down too; exited workers are not respawned
 4. Once all workers exited, the primary runs `onShutdown` and exits with code `0`
 
+There is no kill timeout because it's assumed that a process supervisor (Docker, Kubernetes, systemd)
+sends `SIGKILL` after its grace period.
+
 ## Messages
 
 Messages are JSON strings. `{ type: 'ready' }` and `{ type: 'shutdown' }` are reserved.
