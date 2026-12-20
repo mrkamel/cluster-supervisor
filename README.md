@@ -60,6 +60,7 @@ returns `{ shutdown }`, which triggers the same graceful shutdown as `SIGTERM`.
   - `onWorkerReady(worker)` — worker finished its `worker()` setup
   - `onMessage(worker, message)` — custom message sent by a worker
   - `onWorkerExit(worker, code, signal)` — worker exited outside of shutdown; called before respawning it
+  - `onBeforeShutdown()` — shutdown requested; awaited before the workers get the shutdown message
   - `onShutdown()` — all workers exited after a shutdown; the primary exits with code `0` afterwards
 - `worker` — returns worker hooks:
   - `work()` — the worker's main loop
@@ -68,7 +69,8 @@ returns `{ shutdown }`, which triggers the same graceful shutdown as `SIGTERM`.
 
 ## Shutdown
 
-1. `SIGINT`/`SIGTERM` (or `shutdown()`) in the primary sends a shutdown message to every worker
+1. `SIGINT`/`SIGTERM` (or `shutdown()`) in the primary runs `onBeforeShutdown`, then sends a shutdown message to every worker.
+   Further calls are ignored
 2. Each worker runs `onShutdown` and exits
 3. Workers that become ready during shutdown are told to shut down too; exited workers are not respawned
 4. Once all workers exited, the primary runs `onShutdown` and exits with code `0`
