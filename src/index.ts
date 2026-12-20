@@ -16,6 +16,7 @@ export type PrimaryOptions = {
   onMessage?: (worker: Worker, message: Message) => Promise<void>,
   onWorkerReady?: (worker: Worker) => Promise<void>,
   onWorkerExit?: (worker: Worker, code: number | null, signal: string | null) => Promise<void>,
+  onBeforeShutdown?: () => Promise<void>,
   onShutdown?: () => Promise<void>,
 };
 
@@ -111,10 +112,14 @@ export async function createCluster(options: CreateClusterOptions) {
       workers.push({ worker: cluster.fork({ WORKER_INDEX: `${item.index}` }), index: item.index, isReady: false });
     });
 
-    function shutdown() {
+    async function shutdown() {
+      if (stopping) return;
+
       logger.info({ message: 'Stopping workers gracefully' });
 
       stopping = true;
+
+      await primaryOptions?.onBeforeShutdown?.();
 
       workers.forEach((item) => {
         item.worker.send(JSON.stringify({ type: 'shutdown' }));

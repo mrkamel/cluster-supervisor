@@ -245,7 +245,7 @@ describe('createCluster', () => {
         worker: vi.fn().mockResolvedValue({}),
       });
 
-      result?.shutdown();
+      await result?.shutdown();
       await exitHandler(worker, 0, null);
 
       expect(logger.info).toHaveBeenCalledWith({ message: 'All workers have exited' });
@@ -278,7 +278,7 @@ describe('createCluster', () => {
         worker: vi.fn().mockResolvedValue({}),
       });
 
-      result?.shutdown();
+      await result?.shutdown();
 
       expect(logger.info).toHaveBeenCalledWith({ message: 'Stopping workers gracefully' });
       expect(worker1.send).toHaveBeenCalledWith(JSON.stringify({ type: 'shutdown' }));
@@ -303,10 +303,51 @@ describe('createCluster', () => {
         worker: vi.fn().mockResolvedValue({}),
       });
 
-      result?.shutdown();
+      await result?.shutdown();
       await messageHandler(worker, JSON.stringify({ type: 'ready' }));
 
       expect(worker.send).toHaveBeenCalledWith(JSON.stringify({ type: 'shutdown' }));
+    });
+
+    it('calls onBeforeShutdown before it sends the shutdown message to the workers', async () => {
+      const worker = createMockWorker({ id: 1 });
+      mockCluster.fork.mockReturnValue(worker);
+
+      const onBeforeShutdown = vi.fn(async () => {
+        expect(worker.send).not.toHaveBeenCalled();
+      });
+
+      const result = await createCluster({
+        numWorkers: 1,
+        logger,
+        primary: vi.fn().mockResolvedValue({ onBeforeShutdown }),
+        worker: vi.fn().mockResolvedValue({}),
+      });
+
+      await result?.shutdown();
+
+      expect(onBeforeShutdown).toHaveBeenCalledTimes(1);
+      expect(worker.send).toHaveBeenCalledWith(JSON.stringify({ type: 'shutdown' }));
+    });
+
+    it('ignores a second shutdown', async () => {
+      const worker = createMockWorker({ id: 1 });
+      mockCluster.fork.mockReturnValue(worker);
+
+      const onBeforeShutdown = vi.fn();
+
+      const result = await createCluster({
+        numWorkers: 1,
+        logger,
+        primary: vi.fn().mockResolvedValue({ onBeforeShutdown }),
+        worker: vi.fn().mockResolvedValue({}),
+      });
+
+      await result?.shutdown();
+      await result?.shutdown();
+
+      expect(onBeforeShutdown).toHaveBeenCalledTimes(1);
+      expect(worker.send).toHaveBeenCalledTimes(1);
     });
 
     it('registers process signal handlers', async () => {
@@ -485,7 +526,7 @@ describe('createCluster', () => {
         worker: vi.fn().mockResolvedValue({}),
       });
 
-      result?.shutdown();
+      await result?.shutdown();
 
       expect(consoleInfo).toHaveBeenCalledWith({ message: 'Stopping workers gracefully' });
     });

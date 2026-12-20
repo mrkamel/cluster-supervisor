@@ -1,6 +1,6 @@
 {
   "name": "cluster-supervisor",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Supervises node:cluster workers with stable worker indexes, automatic respawn and graceful shutdown",
   "type": "module",
   "main": "./dist/index.js",
